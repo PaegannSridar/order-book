@@ -21,7 +21,8 @@ impl BookSide {
         removed_order
     }
 
-    pub fn add_order(&mut self, price: Price, order:LimitOrder) {
+    pub fn add_order(&mut self, order:LimitOrder) {
+        let price = order.order_price();
         if let Some(price_level) = self.book.get_mut(&price) {
             price_level.push_back(order);
         } else {
@@ -41,19 +42,21 @@ impl BookSide {
         self.book.get_mut(&price)
     }
 
-    pub fn fill_order(&mut self, order: &mut LimitOrder) {
+    pub fn fill_order(&mut self, order: &mut LimitOrder) -> Vec<LimitOrder> {
+        let mut removed_orders = vec![];
         while self.crosses_best_price(order) && order.order_quantity() != 0 {
             let best_price = self.best_price().unwrap();
             let first_order = self.book.get_mut(&best_price).unwrap().front_mut().unwrap();
             if order.order_quantity() >= first_order.order_quantity() {
                 order.fill(first_order.order_quantity());
-                self.remove_order(best_price);
+                removed_orders.push(self.remove_order(best_price).unwrap());
             } else {
                 let temp_quantity = order.order_quantity();
                 first_order.fill(temp_quantity);
                 order.fill(temp_quantity);
             }
         }
+        removed_orders
     }
 
     fn crosses_best_price(&self, order: &LimitOrder) -> bool {
@@ -75,14 +78,4 @@ impl BookSide {
 }
 
 #[cfg(test)]
-mod tests {
-    fn check_best_price() {
-        use super::*
-        let mut bids_book = BookSide::new(Side::Bid);
-        let order1 = LimitOrder::new(1, 100, 10, Side::Bid);
-        let order2 = LimitOrder::new(2, 103, 5, Side::Bid);
-        let order3 = LimitOrder::new(3, 100, 20, Side::Bid);
-        let order4 = LimitOrder::new(3, 101, 20, Side::Bid);
-        assert_eq!(bids_book.best_price(), Some(103));
-    }
-}
+mod tests;
