@@ -47,6 +47,7 @@ impl LimitOrder {
 
 }
 
+#[derive(Clone, Debug)]
 pub struct MarketOrder {
     order_id: OrderID,
     order_quantity: u32,
