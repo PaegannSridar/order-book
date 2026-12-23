@@ -5,8 +5,42 @@ pub enum Side {
 }
 
 pub enum IncomingOrder {
-    LimitOrder (LimitOrder),
-    MarketOrder (MarketOrder)
+    Limit (LimitOrder),
+    Market (MarketOrder)
+}
+
+impl IncomingOrder {
+    pub fn order_id(&self) -> OrderID {
+        match self {
+            Self::Limit(order) => order.order_id(),
+            Self::Market(order) => order.order_id()
+        }
+    }
+
+    pub fn order_quantity(&self) -> u32 {
+        match self {
+            Self::Limit(order) => order.order_quantity(),
+            Self::Market(order) => order.order_quantity()
+        }
+    }
+
+    pub fn order_side(&self) -> Side {
+        match self {
+            Self::Limit(order) => order.order_side(),
+            Self::Market(order) => order.order_side()
+        }
+    }
+
+    pub fn crosses(&self, price: Price) -> bool {
+        match self {
+            Self::Limit(order) => if order.order_side() == Side::Bid {
+                order.order_price() >= price
+            } else {
+                order.order_price() <= price
+            }
+            Self::Market(_) => true
+        }
+    }
 }
 
 pub type Price = u32;
