@@ -7,13 +7,6 @@ fn check_limit_order_getters() {
     assert_eq!(order.order_quantity(), 10);
     assert_eq!(order.order_side(), Side::Ask);
 }
-#[test]
-fn check_fill() {
-    use super::*;
-    let mut order = LimitOrder::new(1,10001, 34, Side::Ask);
-    order.fill(12);
-    assert_eq!(order.order_quantity(), 22);
-}
 
 #[test]
 fn check_market_order_getters() {
@@ -36,4 +29,15 @@ fn check_incoming_order_crosses() {
     assert_eq!(order3.crosses(1000), true);
     assert_eq!(order3.crosses(999), false);
     assert_eq!(order4.crosses(1000), true);
+}
+
+#[test]
+fn check_incoming_order_fill() {
+    use super::*;
+    let mut order1 = IncomingOrder::Market(MarketOrder::new(1, 50, Side::Bid));
+    let mut order2 = IncomingOrder::Limit(LimitOrder::new(2, 1000, 10, Side::Ask));
+    order1.fill(50);
+    order2.fill(5);
+    assert_eq!(order1.order_quantity(), 0);
+    assert_eq!(order2.order_quantity(), 5);
 }
