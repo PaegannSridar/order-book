@@ -41,6 +41,13 @@ impl IncomingOrder {
             Self::Market(_) => true
         }
     }
+
+    pub fn fill(&mut self, amount: u32) {
+        match self {
+            Self::Limit(order) => order.fill(amount),
+            Self::Market(order) => order.fill(amount),
+        }
+    }
 }
 
 pub type Price = u32;
@@ -91,6 +98,10 @@ pub struct MarketOrder {
 impl MarketOrder {
     pub fn new(id: OrderID, quantity: u32, side: Side) -> MarketOrder {
         MarketOrder { order_id: id, order_quantity: quantity, order_side: side }
+    }
+
+    pub fn fill(&mut self, amount: u32) {
+        self.order_quantity -= amount; 
     }
 
     pub fn order_id(&self) -> OrderID {
