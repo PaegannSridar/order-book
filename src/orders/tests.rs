@@ -23,3 +23,17 @@ fn check_market_order_getters() {
     assert_eq!(order.order_quantity(), 50);
     assert_eq!(order.order_side(), Side::Bid);
 }
+
+#[test]
+fn check_incoming_order_crosses() {
+    use super::*;
+    let order1 = IncomingOrder::Market(MarketOrder::new(1, 50, Side::Bid));
+    let order2 = IncomingOrder::Market(MarketOrder::new(2, 10, Side::Ask));
+    let order3 = IncomingOrder::Limit(LimitOrder::new(3, 1000, 10, Side::Ask));
+    let order4 = IncomingOrder::Limit(LimitOrder::new(4, 1000, 10, Side::Bid));
+    assert_eq!(order1.crosses(2000), true);
+    assert_eq!(order2.crosses(1500), true);
+    assert_eq!(order3.crosses(1000), true);
+    assert_eq!(order3.crosses(999), false);
+    assert_eq!(order4.crosses(1000), true);
+}
