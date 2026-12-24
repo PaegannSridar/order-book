@@ -1,4 +1,5 @@
 use super::*;
+use crate::orders::{MarketOrder, OrderID};
 
 fn create_test_book(side: Side) -> BookSide {
     let mut book_side = BookSide::new(side);
@@ -12,8 +13,6 @@ fn create_test_book(side: Side) -> BookSide {
     }
     book_side
 }
-
-
 
 #[test]
 fn check_add_order() {
@@ -46,21 +45,27 @@ fn check_remove_order() {
 #[test]
 fn check_crosses_price() {
     let asks_book = create_test_book(Side::Ask);
-    let bid1 = LimitOrder::new(5, 101, 10, Side::Bid);
-    let bid2 = LimitOrder::new(6, 99, 10, Side::Bid);
-    assert!(asks_book.crosses_best_price(&bid1));
-    assert!(!asks_book.crosses_best_price(&bid2));
+    let order1 = IncomingOrder::Limit(LimitOrder::new(5, 101, 10, Side::Bid));
+    let order2 = IncomingOrder::Limit(LimitOrder::new(6, 99, 10, Side::Bid));
+    let order3 = IncomingOrder::Market(MarketOrder::new(3, 10, Side::Ask));
+    assert!(asks_book.crosses_best_price(&order1));
+    assert!(!asks_book.crosses_best_price(&order2));
+    assert!(asks_book.crosses_best_price(&order3));
 }
 
 #[test]
 fn check_fill_order() {
-    let mut asks_book = create_test_book(Side::Ask);
-    let mut bid1 = LimitOrder::new(5, 102, 15, Side::Bid);
-    let mut bid2 = LimitOrder::new(6, 102, 50, Side::Bid);
+    let mut asks_book = create_test_book(Side::Bid);
+    let mut bid1 = IncomingOrder::Limit(LimitOrder::new(5, 103, 2, Side::Ask));
+    let mut bid2 = IncomingOrder::Limit(LimitOrder::new(6, 102, 50, Side::Ask));
     asks_book.fill_order(&mut bid1);
-    assert_eq!(asks_book.book.get(&100).unwrap().iter().map(|x| x.order_id()).collect::<Vec<OrderID>>(), vec![3]);
-    assert_eq!(asks_book.book.get(&100).unwrap().get(0).unwrap().order_quantity(), 15);
+    assert_eq!(asks_book.book.get(&103).unwrap().iter().map(|x| x.order_id()).collect::<Vec<OrderID>>(), vec![2]);
+    assert_eq!(asks_book.book.get(&103).unwrap().get(0).unwrap().order_quantity(), 3);
     asks_book.fill_order(&mut bid2);
-    assert_eq!(asks_book.best_price().unwrap(), 103);
-    assert_eq!(bid2.order_quantity(), 15);
+    assert_eq!(asks_book.best_price().unwrap(), 101);
+    assert_eq!(bid2.order_quantity(), 47);
+    let mut order1 = IncomingOrder::Market(MarketOrder::new(7, 40, Side::Ask));
+    asks_book.fill_order(&mut order1);
+    assert!(!asks_book.book.contains_key(&101));
+    assert_eq!(asks_book.book.get(&100).unwrap().iter().map(|x| x.order_id()).collect::<Vec<OrderID>>(), vec![3]);
 }
