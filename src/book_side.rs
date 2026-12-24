@@ -1,5 +1,5 @@
 use std::collections::{BTreeMap, VecDeque};
-use crate::orders::{Side::{self, Bid, Ask}, LimitOrder, Price, OrderID};
+use crate::orders::{IncomingOrder, LimitOrder, Price, Side::{self, Ask}};
 
 #[derive(Debug)]
 pub struct BookSide {
@@ -42,7 +42,7 @@ impl BookSide {
         self.book.get_mut(&price)
     }
 
-    pub fn fill_order(&mut self, order: &mut LimitOrder) -> Vec<LimitOrder> {
+    pub fn fill_order(&mut self, order: &mut IncomingOrder) -> Vec<LimitOrder> {
         let mut removed_orders = vec![];
         while self.crosses_best_price(order) && order.order_quantity() != 0 {
             let best_price = self.best_price().unwrap();
@@ -59,13 +59,8 @@ impl BookSide {
         removed_orders
     }
 
-    fn crosses_best_price(&self, order: &LimitOrder) -> bool {
-        let best_price = self.best_price();
-        if order.order_side() == Bid {
-            best_price.is_some_and(|x| order.order_price() >= x)
-        } else {
-            best_price.is_some_and(|x| order.order_price() <= x)
-        }
+    fn crosses_best_price(&self, incoming_order: &IncomingOrder) -> bool {
+        self.best_price().is_some_and(|price| incoming_order.crosses(price))
     }
 
     pub fn best_price(&self) -> Option<Price> {
