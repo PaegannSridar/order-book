@@ -21,9 +21,9 @@ impl OrderBook {
                 if order.order_quantity() != 0 {
                     self.orders.insert(order.order_id(), order.order_price());
                     if order.order_side() == Bid {
-                        self.bids.add_order(order.clone());
+                        self.bids.add_order(order);
                     } else {
-                        self.asks.add_order(order.clone());
+                        self.asks.add_order(order);
                     }
                 }
             }
@@ -31,18 +31,18 @@ impl OrderBook {
         }
     }
 
-    fn match_order(&mut self, mut order: &mut IncomingOrder) {
+    fn match_order(&mut self, order: &mut IncomingOrder) {
         let removed_orders = 
         if order.order_side() == Bid {
-            self.asks.fill_order(&mut order)
+            self.asks.fill_order(order)
         } else {
-            self.bids.fill_order(&mut order)
+            self.bids.fill_order(order)
         };
         for removed_order in removed_orders {
             self.orders.remove(&removed_order.order_id());
         }
     }
-}
+} 
 
 #[cfg(test)]
 mod tests;
